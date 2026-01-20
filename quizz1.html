@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>كويز تفاعلي</title>
+
+<!-- استدعاء خط Cairo -->
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+body {
+  font-family: 'Cairo', sans-serif;
+  background: linear-gradient(120deg, #f0f4ff, #5a698f);
+  margin: 0; padding: 0;
+}
+.container {
+  max-width: 700px; margin: 50px auto;
+  background: #fff; padding: 30px 40px;
+  border-radius: 15px; box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+  position: relative; overflow: hidden;
+}
+h2 { text-align: center; color: #333; font-size: 28px; margin-bottom: 20px; }
+h3 { color: #555; }
+#questionsBox div {
+  margin-bottom: 20px;
+  padding: 15px;
+  border-radius: 12px;
+  background: #fff; /* بدل #f7f9ff */
+  box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+  transition: all 0.3s ease;
+}
+
+.option {
+  display: block;
+  margin: 8px 0;
+  cursor: pointer;
+  font-size: 16px;
+  transition: all 0.2s;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent; /* مهم لجعل لون الخلفية موحد */
+}
+
+#questionsBox div.fade-out { opacity: 0; transform: translateX(-50px);}
+#questionsBox div.fade-in { opacity: 1; transform: translateX(0);}
+.option { display: block; margin: 8px 0; cursor: pointer; font-size: 16px; transition: all 0.2s; padding: 8px 12px; border-radius: 8px; border:1px solid transparent; }
+.option:hover { background: #e0e7ff; }
+.option.correct { background: #d4edda; border-color:#28a745; }
+.option.wrong { background: #f8d7da; border-color:#dc3545; }
+input[type="radio"] { margin-left: 10px; accent-color: #007bff; }
+input[type="text"] { width: 100%; padding: 12px 15px; margin-top: 10px; font-size: 16px; border-radius: 10px; border: 1px solid #ccc; transition: border-color 0.2s ease; }
+input[type="text"]:focus { border-color: #007bff; outline: none; }
+.btn { display: inline-block; margin: 20px auto 0; padding: 12px 25px; font-size: 16px; cursor: pointer; border: none; background: #007bff; color: #fff; border-radius: 10px; transition: all 0.3s ease; }
+.btn:hover { background: #0056b3; transform: translateY(-2px); }
+.btn:active { transform: translateY(0); }
+#scoreBox { text-align:center; margin:20px 0; font-size:60px; color:#007bff; transition: all 0.5s ease; }
+#msg { text-align:center; font-size:22px; color:#555; margin-top:10px; transition: all 0.3s ease; }
+#progressBar { width:100%; height:15px; background:#e0e0e0; border-radius:10px; margin:20px 0; }
+#progress { height:100%; width:0%; background:#007bff; border-radius:10px; transition: width 0.3s ease; }
+@media (max-width: 768px){ .container { margin:20px 15px; padding:20px; } h2 { font-size:24px; } }
+</style>
+</head>
+<body>
+
+<div class="container" id="mainContainer">
+
+  <!-- البداية -->
+  <div id="startPage">
+    <h2>كويز مقرر امن الحكومة</h2>
+    <p>الرجاء إدخال اسمك للبدء:</p>
+    <input type="text" id="nameInput" placeholder="اكتب اسمك هنا">
+    <button class="btn" onclick="startQuiz()">ابدأ</button>
+  </div>
+
+  <!-- صفحة الكويز -->
+  <div id="quizPage" style="display:none;">
+    <h2 id="welcome"></h2>
+    <div id="progressBar"><div id="progress"></div></div>
+    <div id="questionsBox"></div>
+    <button class="btn" onclick="nextQuestion()" id="nextBtn">التالي</button>
+  </div>
+
+  <!-- صفحة النتيجة -->
+  <div id="resultPage" style="display:none;">
+    <h2>النتيجة</h2>
+    <h3 id="student"></h3>
+    <h1 id="scoreBox"></h1>
+    <p id="msg"></p>
+    <button class="btn" onclick="restart()">إعادة المحاولة</button>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  {
+    question: "ما المقصود بالتحديات في الحكومة الإلكترونية؟",
+    options: [
+      "مزايا التطور التقني",
+      "الصعوبات والمعوقات التي تمنع التطبيق",
+      "الأجهزة الحكومية المركزية"
+    ],
+    answer: 1
+  },
+  {
+    question: "التعاملات الإلكترونية الحكومية هي:",
+    options: [
+      "الاستخدام التكاملي لتقنية المعلومات لتسهيل التعاملات",
+      "استخدام الحاسب فقط داخل المؤسسة",
+      "العمل الورقي التقليدي"
+    ],
+    answer: 0
+  },
+// 25 سؤال إضافي جاهزة للكويز
+
+  {
+    question: "من أهداف الحكومة الإلكترونية:",
+    options: [
+      "تأخير إنجاز الخدمات",
+      "تقديم الخدمات عبر الإنترنت بسرعة ودقة",
+      "زيادة الاعتماد على المراجعات الورقية"
+    ],
+    answer: 1
+  },
+  {
+    question: "أحد مبادئ الحكومة الإلكترونية هو:",
+    options: [
+      "المرونة في التعامل مع المواطنين",
+      "إلغاء التعامل الإلكتروني",
+      "الاعتماد الكامل على الوثائق الورقية"
+    ],
+    answer: 0
+  },
+  {
+    question: "من فوائد الحكومة الإلكترونية للمواطن:",
+    options: [
+      "الحصول على الخدمة في وقت محدد فقط",
+      "الحصول على الخدمات 24 ساعة يومياً",
+      "ضرورة مراجعة الجهة الحكومية"
+    ],
+    answer: 1
+  },
+  {
+    question: "من أهم دوافع ظهور الحكومة الإلكترونية:",
+    options: [
+      "ضعف التقنيات الحديثة",
+      "انتشار الثقافة الإلكترونية",
+      "تقييد استخدام الإنترنت"
+    ],
+    answer: 1
+  },
+  {
+    question: "الحكومة الإلكترونية هي:",
+    options: [
+      "استخدام التكنولوجيا لتقديم خدمات حكومية بكفاءة",
+      "استبدال جميع الموظفين بأنظمة آلية",
+      "تقليل التواصل مع المواطنين"
+    ],
+    answer: 0
+  },
+  {
+    question: "التعامل G2C يشير إلى:",
+    options: [
+      "حكومة إلى مواطن",
+      "حكومة إلى حكومة",
+      "حكومة إلى أعمال"
+    ],
+    answer: 0
+  },
+  {
+    question: "التعامل G2B يشير إلى:",
+    options: [
+      "الحكومة والموظفين",
+      "الحكومة والشركات",
+      "الحكومة والمواطنين"
+    ],
+    answer: 1
+  },
+  {
+    question: "التعامل G2E يشير إلى:",
+    options: [
+      "الخدمات المقدمة لموظفي الحكومة",
+      "التعاملات مع الشركات",
+      "الخدمات للمواطنين"
+    ],
+    answer: 0
+  },
+  {
+    question: "من الآثار السلبية للحكومة الإلكترونية:",
+    options: [
+      "البطالة",
+      "زيادة سرعة الخدمات",
+      "تحسين مستوى الشفافية"
+    ],
+    answer: 0
+  },
+  {
+    question: "تشير الرقمية إلى:",
+    options: [
+      "التعامل بالنظام الورقي",
+      "الاعتماد على لغة 0 و 1",
+      "استخدام الطباعة التقليدية"
+    ],
+    answer: 1
+  },
+  {
+    question: "إحدى مزايا الحكومة الإلكترونية:",
+    options: [
+      "القضاء على الفساد الإداري",
+      "زيادة التعقيد الإجرائي",
+      "زيادة تكلفة الخدمات"
+    ],
+    answer: 0
+  },
+  {
+    question: "أحد أبعاد الثورة التكنولوجية:",
+    options: [
+      "الحاسبات والمعلومات والاتصالات",
+      "السجلات الورقية",
+      "الأرشفة اليدوية"
+    ],
+    answer: 0
+  },
+  {
+    question: "من مكونات الدولة:",
+    options: [
+      "السكان – الإقليم – الحكومة – السيادة",
+      "السكان – الشركات – الأسواق",
+      "الحكومة – الشركات – القطاع الخاص"
+    ],
+    answer: 0
+  },
+  {
+    question: "السيادة تعني:",
+    options: [
+      "خضوع الدولة لسلطة خارجية",
+      "الاستقلال عن التأثير الخارجي",
+      "التبعية لدول أخرى"
+    ],
+    answer: 1
+  },
+  {
+    question: "الأجهزة الحكومية المركزية تشمل:",
+    options: [
+      "الوزارات والمصالح الحكومية",
+      "الأسواق التجارية",
+      "الشركات العائلية"
+    ],
+    answer: 0
+  },
+  {
+    question: "من عوامل نجاح الحكومة الإلكترونية:",
+    options: [
+      "تطوير بنية تحتية تقنية قوية",
+      "الاعتماد على البريد الورقي",
+      "إلغاء التعامل عبر الإنترنت"
+    ],
+    answer: 0
+  },
+  {
+    question: "من معايير تطبيق الحكومة الإلكترونية:",
+    options: [
+      "التفكير بالمستفيد أولاً",
+      "زيادة الإجراءات الروتينية",
+      "إلغاء الشفافية"
+    ],
+    answer: 0
+  },
+  {
+    question: "إدارة المعلومات تتمثل في:",
+    options: [
+      "تجميع وتشغيل البيانات لاتخاذ القرارات",
+      "زيادة الأوراق المتداولة",
+      "تقليل استخدام الحوسبة"
+    ],
+    answer: 0
+  },
+  {
+    question: "من فوائد الحكومة الإلكترونية للمنظمات:",
+    options: [
+      "تسريع العمليات التجارية",
+      "زيادة الورقيات",
+      "زيادة التكاليف"
+    ],
+    answer: 0
+  },
+  {
+    question: "من متطلبات التحول الإلكتروني:",
+    options: [
+      "سهولة قياس الأداء",
+      "تجزئة البيانات",
+      "عدم مشاركة المعلومات"
+    ],
+    answer: 0
+  },
+  {
+    question: "من مراحل تطور الحكومة الإلكترونية:",
+    options: [
+      "عصر الحاسبات – عصر المعلومات – عصر الإنترنت",
+      "العصر الورقي – عصر البريد – عصر الهاتف",
+      "عصر الأرشيف – عصر البريد – عصر النسخ"
+    ],
+    answer: 0
+  },
+  {
+    question: "محتوى الحكومة الإلكترونية يشمل:",
+    options: [
+      "معلوماتي وخدمي واتصالي",
+      "ورقي ويدوي",
+      "مالي وتجاري فقط"
+    ],
+    answer: 0
+  },
+  {
+    question: "الميزة الأساسية للإنترنت في الحكومة الإلكترونية:",
+    options: [
+      "إيصال الخدمة بدون حاجة للحضور",
+      "إجبار المواطن على زيارة المكاتب",
+      "زيادة الإجراءات التقليدية"
+    ],
+    answer: 0
+  },
+  {
+    question: "أحد مزايا التحول الرقمي:",
+    options: [
+      "حفظ المعلومات بحجم صغير",
+      "زيادة حجم المستندات الورقية",
+      "إلغاء التخزين الإلكتروني"
+    ],
+    answer: 0
+  },
+  {
+    question: "تطبيقات الحكومة الإلكترونية الرئيسية:",
+    options: [
+      "الإدارة الإلكترونية – الخدمات الإلكترونية – المجتمع الإلكتروني",
+      "الخدمات الورقية – البريد – الهاتف",
+      "تحويل الملفات إلى ورقية"
+    ],
+    answer: 0
+  }
+];
+
+let studentName = "", currentQuestion=0, score=0;
+
+const startPage = document.getElementById("startPage");
+const quizPage = document.getElementById("quizPage");
+const resultPage = document.getElementById("resultPage");
+const questionsBox = document.getElementById("questionsBox");
+const progress = document.getElementById("progress");
+const welcome = document.getElementById("welcome");
+
+function startQuiz(){
+  studentName = document.getElementById("nameInput").value.trim();
+  if(!studentName){ alert("الرجاء إدخال الاسم أولاً!"); return; }
+  startPage.style.display="none"; quizPage.style.display="block";
+  welcome.innerText=`بالتوفيق يا ${studentName} 💙`;
+  currentQuestion=0; score=0;
+  showQuestion();
+  updateProgress();
+}
+
+function showQuestion(){
+  const q = questions[currentQuestion];
+  questionsBox.innerHTML='';
+  const block = document.createElement("div");
+  block.classList.add('fade-in');
+  block.innerHTML=`
+    <h3>${currentQuestion+1}) ${q.question}</h3>
+    ${q.options.map((opt, idx)=>`
+      <label class="option">
+        <input type="radio" name="q" value="${idx}"> ${opt}
+      </label>
+    `).join("")}`;
+  questionsBox.appendChild(block);
+
+  // تلوين الإجابة مباشرة عند الاختيار
+  const opts = document.querySelectorAll('.option input');
+  opts.forEach(input=>{
+    input.addEventListener('change',()=>{
+      opts.forEach(i=>i.parentElement.classList.remove('correct','wrong'));
+      if(parseInt(input.value)===q.answer) input.parentElement.classList.add('correct');
+      else input.parentElement.classList.add('wrong');
+    });
+  });
+}
+
+function nextQuestion(){
+  const selected = document.querySelector('input[name="q"]:checked');
+  if(!selected){ alert("الرجاء اختيار إجابة!"); return; }
+  if(parseInt(selected.value)===questions[currentQuestion].answer) score++;
+  currentQuestion++;
+  if(currentQuestion<questions.length){
+    questionsBox.firstChild.classList.add('fade-out');
+    setTimeout(()=>{ showQuestion(); updateProgress(); },300);
+  } else showResult();
+}
+
+function updateProgress(){
+  progress.style.width = `${((currentQuestion)/questions.length)*100}%`;
+}
+
+function showResult(){
+  quizPage.style.display="none"; resultPage.style.display="block";
+  document.getElementById("student").innerText=`يا ${studentName} درجتك:`;
+  const scoreBox = document.getElementById("scoreBox");
+  scoreBox.innerText=`${score} / ${questions.length}`;
+  
+  // عداد بصري للدرجة
+  scoreBox.style.transform='scale(0.5)';
+  setTimeout(()=>{ scoreBox.style.transform='scale(1.2)'; },50);
+  setTimeout(()=>{ scoreBox.style.transform='scale(1)'; },350);
+  
+  let msg="";
+  if(score===questions.length) msg="🔥 ممتاز! أداء رائع";
+  else if(score>=questions.length/2) msg="✨ جيد جدًا";
+  else msg="💡 يحتاج مراجعة بسيطة";
+  document.getElementById("msg").innerText=msg;
+}
+
+function restart(){
+  score=0; currentQuestion=0;
+  resultPage.style.display="none"; quizPage.style.display="block";
+  showQuestion(); updateProgress();
+}
+</script>
+
+</body>
+</html>
